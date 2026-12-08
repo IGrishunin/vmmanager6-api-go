@@ -5,7 +5,17 @@ import (
 	"encoding/json"
 //	"log"
 )
-
+type DiskInfo struct {
+    Id        int    `json:"id"`
+    SizeMib   int    `json:"size_mib"`
+    Storage   struct {
+        Id   int    `json:"id"`
+        Name string `json:"name"`
+    } `json:"storage"`
+    BootOrder int   `json:"boot_order"`
+    Tags      []int `json:"tags"`
+    HostId    int   `json:"host_id"` // если API возвращает
+}
 type ConfigDisk struct {
 	Size		int	    `json:"disk_mib"`
 	Id		int	    `json:"id"`
@@ -114,7 +124,20 @@ func (config ConfigNewQemu) CreateVm(client *Client) (vmid int, err error) {
 
 	return
 }
-
+func (c *Client) GetVmDisks(vmr *VmRef) (disks []DiskInfo, err error) {
+    var data map[string]interface{}
+    url := fmt.Sprintf("/vm/v3/disk?where=host.id+EQ+%d", vmr.vmId)
+    err = c.GetJsonRetryable(url, &data, 3)
+    if err != nil {
+        return nil, err
+    }
+    if data["list"] == nil {
+        return []DiskInfo{}, nil
+    }
+    j, _ := json.Marshal(data["list"])
+    err = json.Unmarshal(j, &disks)
+    return disks, err
+}
 func NewConfigQemuFromApi(vmr *VmRef, client *Client) (config *ConfigQemu, err error) {
     var vmConfig map[string]interface{}
 	vmConfig, err = client.GetVmInfo(vmr)
