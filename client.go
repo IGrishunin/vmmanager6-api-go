@@ -115,7 +115,7 @@ func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
 	if config["preset"].(float64) > 0 {
 		delete(config, "cpu_number")
 		delete(config, "ram_mib")
-		delete(config, "hdd_mib")
+		delete(config, "disks")
 		delete(config, "cpu_mode")
 	}else{
 		delete(config, "preset")

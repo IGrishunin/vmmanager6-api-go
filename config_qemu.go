@@ -48,6 +48,13 @@ type RecipeConfig struct {
 	Recipe 		int 		`json:"recipe"`
 	Params 		[]RecipeParamsConfig	`json:"recipe_params"`
 }
+// DiskConfig описывает диск для создания ВМ
+type DiskConfig struct {
+    SizeMib   int   `json:"size_mib"`
+    Storage   int   `json:"storage,omitempty"`
+    BootOrder int   `json:"boot_order,omitempty"`
+    Tags      []int `json:"tags,omitempty"`
+}
 // ConfigQemu - VMmanager6 API QEMU options
 type ConfigQemu struct {
 	Name            string      `json:"name"`
@@ -72,17 +79,17 @@ type ConfigNewQemu struct {
 	Description     string      	`json:"comment"`
 	QemuCores       int         	`json:"cpu_number"`
 	Memory          int         	`json:"ram_mib"`
-	QemuDisks       int	    		`json:"hdd_mib"`
+	Disks           []DiskConfig    `json:"disks"`
 	Cluster			int	    		`json:"cluster"`
 	Account			int	    		`json:"account"`
 	Node			int				`json:"node"`
 	Domain			string	    	`json:"domain"`
 	Os				int         	`json:"os"`
-	Anti_spoofing		bool	`json:"anti_spoofing"`
+	Anti_spoofing	bool	        `json:"anti_spoofing"`
 	IPv4			int	    		`json:"ipv4_number"`
 	IPv4Pools		[]int	    	`json:"ipv4_pool"`
 	Password		string	    	`json:"password"`
-	CpuMode			string		`json:"cpu_mode"`
+	CpuMode			string		    `json:"cpu_mode"`
 	Recipes 		[]RecipeConfig 	`json:"recipe_list"`
 	CustomInterfaces []interface{}  `json:"custom_interfaces"`
 	Vxlans			[]interface{}   `json:"vxlan"`
