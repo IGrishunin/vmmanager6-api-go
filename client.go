@@ -141,6 +141,7 @@ func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
 		var cis_new []interface{}
 		for _, ci := range cis {
 			ci_e := ci.(map[string]interface{})
+			delete(ci_e, "iface_id")
 			if ipName, _ := ci_e["ip_name"].(string); ipName != "" {
 				delete(ci_e, "ippool")
 			} else if pool, _ := ci_e["ippool"].(float64); pool > 0 {
