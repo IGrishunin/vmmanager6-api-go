@@ -108,12 +108,12 @@ func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
 	var config map[string]interface{}
 	config_json, _ := json.Marshal(vmParams)
 	err = json.Unmarshal(config_json, &config)
-	log.Printf(">>> JSON %#v", config)
-	// ↓↓↓ ВОТ ЭТОТ БЛОК (строки ~112–125) НУЖНО ЗАМЕНИТЬ ↓↓↓
-	if config["node"].(float64) == 0 {
+		log.Printf(">>> JSON %#v", config)
+
+	if node, ok := config["node"].(float64); !ok || node == 0 {
 		delete(config, "node")
 	}
-	if config["preset"].(float64) > 0 {
+	if preset, ok := config["preset"].(float64); ok && preset > 0 {
 		delete(config, "cpu_number")
 		delete(config, "ram_mib")
 		delete(config, "hdd_mib")
@@ -121,8 +121,12 @@ func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
 	} else {
 		delete(config, "preset")
 	}
-	if config["ipv4_number"].(float64) == 0 {
+	if n, ok := config["ipv4_number"].(float64); !ok || n == 0 {
 		delete(config, "ipv4_number")
+	}
+
+	if config["ipv4_pool"] == nil {
+		delete(config, "ipv4_pool")
 	}
 	if config["ipv4_pool"] == nil {
 		delete(config, "ipv4_pool")
