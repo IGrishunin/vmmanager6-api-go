@@ -133,6 +133,63 @@ type NodeIface struct {
 	Type string `json:"type"`
 	IsMainNetwork bool   `json:"is_main_network"`
 }
+func (c *Client) CreateVmDisk(vmr *VmRef, nodeId, account int, params map[string]interface{}) (int, error) {
+	if _, ok := params["name"]; !ok {
+		params["name"] = fmt.Sprintf("tf-vm%d-disk%d", vmr.vmId, time.Now().UnixNano())
+	}
+	params["node"] = nodeId
+	if account > 0 {
+		params["account"] = account
+	}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON("/vm/v3/disk", nil, nil, &params, &data)
+	if err != nil {
+		return 0, fmt.Errorf("error creating disk: %v (params: %v)", err, params)
+	}
+	if data == nil {
+		return 0, fmt.Errorf("can't create disk (params: %v)", params)
+	}
+	if err := c.WaitForCompletion(data); err != nil {
+		return 0, err
+	}
+	id, _ := data["id"].(float64)
+	diskId := int(id)
+
+	link := map[string]interface{}{"bus": "virtio", "is_main": false}
+	var ldata map[string]interface{}
+	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId), nil, nil, &link, &ldata)
+	if err != nil {
+		return diskId, fmt.Errorf("error linking disk %d to VM %d: %v", diskId, vmr.vmId, err)
+	}
+	if ldata != nil {
+		if err := c.WaitForCompletion(ldata); err != nil {
+			return diskId, err
+		}
+	}
+	return diskId, nil
+}
+func (c *Client) DeleteVmDisk(vmr *VmRef, diskId int) error {
+	var data map[string]interface{}
+	_, err := c.session.DeleteJSON(fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId), nil, nil, nil, &data)
+	if err != nil {
+		return err
+	}
+	if data != nil {
+		if err := c.WaitForCompletion(data); err != nil {
+			return err
+		}
+	}
+	// 2. удалить диск
+	var d2 map[string]interface{}
+	_, err = c.session.DeleteJSON(fmt.Sprintf("/vm/v3/disk/%d", diskId), nil, nil, nil, &d2)
+	if err != nil {
+		return err
+	}
+	if d2 != nil {
+		return c.WaitForCompletion(d2)
+	}
+	return nil
+}
 func (c *Client) GetNodeBridge(vmr *VmRef, name string) (NodeIface, error) {
 	var data map[string]interface{}
 	err := c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/node/network/iface", vmr.vmId), &data, 3)

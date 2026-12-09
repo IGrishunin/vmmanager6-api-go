@@ -214,7 +214,7 @@ func (c *Client) UpdateQemuResources(vmr *VmRef, config ResourcesQemu) (err erro
 func (c *Client) UpdateQemuDisk(config ConfigDisk) (err error) {
 	url := fmt.Sprintf("/vm/v3/disk/%d", config.Id)
         var data map[string]interface{}
-	size := map[string]int{ "size_mib": config.Size }
+	size := map[string]interface{}{"size_mib": config.Size, "live_resize": true}
         _, err = c.session.PostJSON(url, nil, nil, &size, &data)
         if err != nil {
                 return
