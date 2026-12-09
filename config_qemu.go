@@ -115,6 +115,72 @@ type ResourcesQemu struct {
     Memory		int	`json:"ram_mib"`
     CpuMode		string  `json:"cpu_mode"`
 }
+type HostIface struct {
+	Id            int      `json:"id"`
+	Name          string   `json:"name"`
+	Bridge        string   `json:"bridge"`
+	BridgeId      int      `json:"bridge_id"`
+	IsMainNetwork bool     `json:"is_main_network"`
+	NetworkType   string   `json:"network_type"` // main | secondary | vxlan
+	Mac           string   `json:"mac"`
+	Model         string   `json:"model"`
+	Ip            []string `json:"ip"`
+}
+
+type NodeIface struct {
+	Id   int    `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"` // eth | bond | bridge
+}
+func (c *Client) GetVmIfaces(vmr *VmRef) (ifaces []HostIface, err error) {
+	var data map[string]interface{}
+	err = c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/iface", vmr.vmId), &data, 3)
+	if err != nil {
+		return nil, err
+	}
+	if data["list"] == nil {
+		return []HostIface{}, nil
+	}
+	j, _ := json.Marshal(data["list"])
+	err = json.Unmarshal(j, &ifaces)
+	return
+}
+
+// резолв имени бриджа в bridge_id на узле этой ВМ
+func (c *Client) BridgeIdByName(vmr *VmRef, name string) (int, error) {
+	var data map[string]interface{}
+	err := c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/node/network/iface", vmr.vmId), &data, 3)
+	if err != nil {
+		return 0, err
+	}
+	var ifaces []NodeIface
+	if data["list"] != nil {
+		j, _ := json.Marshal(data["list"])
+		if err := json.Unmarshal(j, &ifaces); err != nil {
+			return 0, err
+		}
+	}
+	for _, i := range ifaces {
+		if i.Type == "bridge" && i.Name == name {
+			return i.Id, nil
+		}
+	}
+	return 0, fmt.Errorf("bridge %q not found on node of VM %d", name, vmr.vmId)
+}
+
+func (c *Client) UpdateVmIfaceBridge(vmr *VmRef, ifaceId, bridgeId int) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/iface/%d", vmr.vmId, ifaceId)
+	params := map[string]int{"bridge_id": bridgeId}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return err
+	}
+	if data == nil {
+		return fmt.Errorf("can't update iface %d of VM %d", ifaceId, vmr.vmId)
+	}
+	return c.WaitForCompletion(data) // ответ содержит task
+}
 // CreateVm - Tell VMmanager 6 API to make the VM
 func (config ConfigNewQemu) CreateVm(client *Client) (vmid int, err error) {
 	vmid, err = client.CreateQemuVm(config)
