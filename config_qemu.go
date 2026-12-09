@@ -121,7 +121,7 @@ type HostIface struct {
 	Bridge        string   `json:"bridge"`
 	BridgeId      int      `json:"bridge_id"`
 	IsMainNetwork bool     `json:"is_main_network"`
-	NetworkType   string   `json:"network_type"` // main | secondary | vxlan
+	NetworkType   string   `json:"network_type"`
 	Mac           string   `json:"mac"`
 	Model         string   `json:"model"`
 	Ip            []string `json:"ip"`
@@ -130,7 +130,31 @@ type HostIface struct {
 type NodeIface struct {
 	Id   int    `json:"id"`
 	Name string `json:"name"`
-	Type string `json:"type"` // eth | bond | bridge
+	Type string `json:"type"`
+}
+func (c *Client) AddVmIp(vmr *VmRef, params map[string]interface{}) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/ip", vmr.vmId)
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error adding IP to VM %d: %v (params: %v)", vmr.vmId, err, params)
+	}
+	if data == nil {
+		return fmt.Errorf("can't add IP to VM %d", vmr.vmId)
+	}
+	return c.WaitForCompletion(data)
+}
+
+func (c *Client) DeleteIp(ipId int) error {
+	var data map[string]interface{}
+	_, err := c.session.DeleteJSON(fmt.Sprintf("/vm/v3/ip/%d", ipId), nil, nil, nil, &data)
+	if err != nil {
+		return err
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
 }
 func (c *Client) UpdateVmIfaceIpSettings(vmr *VmRef, ifaceId int, params map[string]interface{}) error {
 	url := fmt.Sprintf("/vm/v3/host/%d/iface/%d/ip_settings", vmr.vmId, ifaceId)
