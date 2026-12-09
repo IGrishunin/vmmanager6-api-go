@@ -92,7 +92,7 @@ type ConfigNewQemu struct {
 	Disks           []DiskConfig    `json:"disks"`
 	Cluster			int	    		`json:"cluster"`
 	Account			int	    		`json:"account"`
-	Node			int				`json:"node"`
+	Node 			int 			`json:"node,omitempty"`
 	Domain			string	    	`json:"domain"`
 	Os				int         	`json:"os"`
 	Anti_spoofing	bool	        `json:"anti_spoofing"`
@@ -114,35 +114,6 @@ type ResourcesQemu struct {
     Cores		int	`json:"cpu_number"`
     Memory		int	`json:"ram_mib"`
     CpuMode		string  `json:"cpu_mode"`
-}
-type HostInterfaceInfo struct {
-    Id            int      `json:"id"`
-    Name          string   `json:"name"`
-    Bridge        string   `json:"bridge"`
-    BridgeId      int      `json:"bridge_id"`
-    Dhcp          bool     `json:"dhcp"`
-    Ip            []string `json:"ip"`
-    IsMainNetwork bool     `json:"is_main_network"`
-    Mac           string   `json:"mac"`
-    Model         string   `json:"model"`
-    NetworkType   string   `json:"network_type"`
-    Vxlan         int      `json:"vxlan"`
-    Queues        int      `json:"queues"`
-}
-// GetHostInterfaces получает список интерфейсов ВМ
-func (c *Client) GetHostInterfaces(vmr *VmRef) (ifaces []HostInterfaceInfo, err error) {
-    var data map[string]interface{}
-    url := fmt.Sprintf("/vm/v3/host/%d/iface", vmr.vmId)
-    err = c.GetJsonRetryable(url, &data, 3)
-    if err != nil {
-        return nil, err
-    }
-    if data["list"] == nil {
-        return []HostInterfaceInfo{}, nil
-    }
-    j, _ := json.Marshal(data["list"])
-    err = json.Unmarshal(j, &ifaces)
-    return ifaces, err
 }
 // CreateVm - Tell VMmanager 6 API to make the VM
 func (config ConfigNewQemu) CreateVm(client *Client) (vmid int, err error) {
@@ -174,48 +145,7 @@ func NewConfigQemuFromApi(vmr *VmRef, client *Client) (config *ConfigQemu, err e
 	err = json.Unmarshal(j, &config)
 	return
 }
-// AddHostIp добавляет IP-адрес к ВМ
-func (c *Client) AddHostIp(vmr *VmRef, ipName string, ipPool int, hostInterface int) (err error) {
-    url := fmt.Sprintf("/vm/v3/host/%d/ip", vmr.vmId)
-    var data map[string]interface{}
 
-    ipAddr := map[string]interface{}{
-        "name": ipName,
-    }
-    if ipPool > 0 {
-        ipAddr["ip_pool"] = ipPool // число, как в схеме
-    }
-
-    payload := map[string]interface{}{
-        "ip_addr": ipAddr,
-    }
-    if hostInterface > 0 {
-        payload["host_interface"] = hostInterface
-    }
-
-    _, err = c.session.PostJSON(url, nil, nil, &payload, &data)
-    if err != nil {
-        return err
-    }
-    if data == nil {
-        return fmt.Errorf("Can't add IP %s to VM %d", ipName, vmr.vmId)
-    }
-    return c.WaitForCompletion(data)
-}
-
-// DeleteHostIp удаляет IP-адрес по его ID
-func (c *Client) DeleteHostIp(ipId int) (err error) {
-    url := fmt.Sprintf("/vm/v3/ip/%d", ipId)
-    var data map[string]interface{}
-    _, err = c.session.DeleteJSON(url, nil, nil, nil, &data)
-    if err != nil {
-        return err
-    }
-    if data == nil {
-        return fmt.Errorf("Can't delete IP %v", ipId)
-    }
-    return c.WaitForCompletion(data)
-}
 func NewConfigQemuIpsFromApi(vmr *VmRef, client *Client) (config []*IpConfig, err error) {
     var ipConfig []interface{}
     ipConfig, err = client.GetVmIpsInfo(vmr)
