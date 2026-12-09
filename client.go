@@ -104,23 +104,24 @@ func (c *Client) GetVmState(vmr *VmRef) (vmState string, err error) {
 }
 // Create Qemu VM
 func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
-        var data map[string]interface{}
+    var data map[string]interface{}
 	var config map[string]interface{}
-        config_json, _ := json.Marshal(vmParams)
-        err = json.Unmarshal(config_json, &config)
+	config_json, _ := json.Marshal(vmParams)
+	err = json.Unmarshal(config_json, &config)
 	log.Printf(">>> JSON %#v", config)
+	// ↓↓↓ ВОТ ЭТОТ БЛОК (строки ~112–125) НУЖНО ЗАМЕНИТЬ ↓↓↓
 	if config["node"].(float64) == 0 {
 		delete(config, "node")
 	}
 	if config["preset"].(float64) > 0 {
 		delete(config, "cpu_number")
 		delete(config, "ram_mib")
-		delete(config, "disks")
+		delete(config, "hdd_mib")
 		delete(config, "cpu_mode")
-	}else{
+	} else {
 		delete(config, "preset")
 	}
-    if config["ipv4_number"].(float64) == 0 {
+	if config["ipv4_number"].(float64) == 0 {
 		delete(config, "ipv4_number")
 	}
 	if config["ipv4_pool"] == nil {
@@ -136,12 +137,10 @@ func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
 		var cis_new []interface{}
 		for _, ci := range cis {
 			ci_e := ci.(map[string]interface{})
-			if ci_e["ip_name"].(string) != "" {
+			if ipName, _ := ci_e["ip_name"].(string); ipName != "" {
 				delete(ci_e, "ippool")
-			}else{
-				if ci_e["ippool"].(float64) > 0 {
-					delete(ci_e, "ip_name")
-				}
+			} else if pool, _ := ci_e["ippool"].(float64); pool > 0 {
+				delete(ci_e, "ip_name")
 			}
 			cis_new = append(cis_new, ci_e)
 		}
