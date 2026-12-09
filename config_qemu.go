@@ -131,6 +131,51 @@ type NodeIface struct {
 	Id   int    `json:"id"`
 	Name string `json:"name"`
 	Type string `json:"type"`
+	IsMainNetwork bool   `json:"is_main_network"`
+}
+func (c *Client) GetNodeBridge(vmr *VmRef, name string) (NodeIface, error) {
+	var data map[string]interface{}
+	err := c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/node/network/iface", vmr.vmId), &data, 3)
+	if err != nil {
+		return NodeIface{}, err
+	}
+	var ifaces []NodeIface
+	if data["list"] != nil {
+		j, _ := json.Marshal(data["list"])
+		json.Unmarshal(j, &ifaces)
+	}
+	for _, i := range ifaces {
+		if i.Type == "bridge" && i.Name == name {
+			return i, nil
+		}
+	}
+	return NodeIface{}, fmt.Errorf("bridge %q not found", name)
+}
+func (c *Client) CreateVmIface(vmr *VmRef, params map[string]interface{}) (int, error) {
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(fmt.Sprintf("/vm/v3/host/%d/iface", vmr.vmId), nil, nil, &params, &data)
+	if err != nil {
+		return 0, fmt.Errorf("error creating iface on VM %d: %v (params: %v)", vmr.vmId, err, params)
+	}
+	if data == nil {
+		return 0, fmt.Errorf("can't create iface on VM %d", vmr.vmId)
+	}
+	if err := c.WaitForCompletion(data); err != nil {
+		return 0, err
+	}
+	id, _ := data["id"].(float64)
+	return int(id), nil
+}
+func (c *Client) DeleteVmIface(vmr *VmRef, ifaceId int) error {
+	var data map[string]interface{}
+	_, err := c.session.DeleteJSON(fmt.Sprintf("/vm/v3/host/%d/iface/%d", vmr.vmId, ifaceId), nil, nil, nil, &data)
+	if err != nil {
+		return err
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
 }
 func (c *Client) AddVmIp(vmr *VmRef, params map[string]interface{}) error {
 	url := fmt.Sprintf("/vm/v3/host/%d/ip", vmr.vmId)
