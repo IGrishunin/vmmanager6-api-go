@@ -132,6 +132,19 @@ type NodeIface struct {
 	Name string `json:"name"`
 	Type string `json:"type"` // eth | bond | bridge
 }
+func (c *Client) UpdateVmIfaceIpSettings(vmr *VmRef, ifaceId int, params map[string]interface{}) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/iface/%d/ip_settings", vmr.vmId, ifaceId)
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error updating IP settings of iface %d (VM %d): %v (params: %v)",
+			ifaceId, vmr.vmId, err, params)
+	}
+	if data == nil {
+		return fmt.Errorf("can't update IP settings of iface %d (VM %d)", ifaceId, vmr.vmId)
+	}
+	return c.WaitForCompletion(data)
+}
 func (c *Client) GetVmIfaces(vmr *VmRef) (ifaces []HostIface, err error) {
 	var data map[string]interface{}
 	err = c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/iface", vmr.vmId), &data, 3)
