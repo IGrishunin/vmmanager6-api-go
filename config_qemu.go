@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"encoding/json"
 	"time"
-//	"log"
 )
 type DiskInfo struct {
     Id        int    `json:"id"`
@@ -134,6 +133,18 @@ type NodeIface struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	IsMainNetwork bool   `json:"is_main_network"`
+}
+func (c *Client) EditVmDisk(diskId int, params map[string]interface{}) error {
+	url := fmt.Sprintf("/vm/v3/disk/%d", diskId)
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error editing disk %d: %v (params: %v)", diskId, err, params)
+	}
+	if data == nil {
+		return fmt.Errorf("can't edit disk %d", diskId)
+	}
+	return c.WaitForCompletion(data)
 }
 func (c *Client) CreateVmDisk(vmr *VmRef, nodeId, account int, params map[string]interface{}) (int, error) {
 	if _, ok := params["name"]; !ok {
