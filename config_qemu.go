@@ -16,6 +16,9 @@ type DiskInfo struct {
     BootOrder int   `json:"boot_order"`
     Tags      []int `json:"tags"`
     HostId    int   `json:"host_id"`
+	Bus        string `json:"bus"`
+	IsMain     bool   `json:"is_main"`
+	ExpandPart string `json:"expand_part"`
 }
 type ConfigDisk struct {
 	Size		int	    `json:"disk_mib"`
@@ -61,10 +64,13 @@ type RecipeConfig struct {
 }
 // DiskConfig описывает диск для создания ВМ
 type DiskConfig struct {
-    SizeMib   int   `json:"size_mib"`
-    Storage   int   `json:"storage,omitempty"`
-    BootOrder int   `json:"boot_order,omitempty"`
-    Tags      []int `json:"tags,omitempty"`
+	SizeMib    int    `json:"size_mib"`
+	Storage    int    `json:"storage,omitempty"`
+	BootOrder  int    `json:"boot_order,omitempty"`
+	Tags       []int  `json:"tags,omitempty"`
+	Name       string `json:"name,omitempty"`
+	ExpandPart string `json:"expand_part,omitempty"`
+	Bus        string `json:"bus,omitempty"`
 }
 // ConfigQemu - VMmanager6 API QEMU options
 type ConfigQemu struct {
@@ -159,7 +165,40 @@ func (c *Client) EditVmDisk(diskId int, params map[string]interface{}) error {
 	}
 	return c.WaitForCompletion(data)
 }
+func (c *Client) LinkVmDisk(vmr *VmRef, diskId int, bus string, isMain bool) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId)
+	params := map[string]interface{}{"bus": bus, "is_main": isMain}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error linking disk %d to VM %d: %v", diskId, vmr.vmId, err)
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
+
+func (c *Client) UnlinkVmDisk(vmr *VmRef, diskId int) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId)
+	var data map[string]interface{}
+	_, err := c.session.DeleteJSON(url, nil, nil, nil, &data)
+	if err != nil {
+		return err
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
 func (c *Client) CreateVmDisk(vmr *VmRef, nodeId, account int, params map[string]interface{}) (int, error) {
+	// bus относится к link, а не к созданию диска
+	bus := "virtio"
+	if b, ok := params["bus"].(string); ok && b != "" {
+		bus = b
+	}
+	delete(params, "bus")
+
 	if _, ok := params["name"]; !ok {
 		params["name"] = fmt.Sprintf("tf-vm%d-disk%d", vmr.vmId, time.Now().UnixNano())
 	}
@@ -181,16 +220,8 @@ func (c *Client) CreateVmDisk(vmr *VmRef, nodeId, account int, params map[string
 	id, _ := data["id"].(float64)
 	diskId := int(id)
 
-	link := map[string]interface{}{"bus": "virtio", "is_main": false}
-	var ldata map[string]interface{}
-	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId), nil, nil, &link, &ldata)
-	if err != nil {
-		return diskId, fmt.Errorf("error linking disk %d to VM %d: %v", diskId, vmr.vmId, err)
-	}
-	if ldata != nil {
-		if err := c.WaitForCompletion(ldata); err != nil {
-			return diskId, err
-		}
+	if err := c.LinkVmDisk(vmr, diskId, bus, false); err != nil {
+		return diskId, err
 	}
 	return diskId, nil
 }
