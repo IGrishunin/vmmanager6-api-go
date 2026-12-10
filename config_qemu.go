@@ -394,18 +394,28 @@ func (config ConfigNewQemu) CreateVm(client *Client) (vmid int, err error) {
 	return
 }
 func (c *Client) GetVmDisks(vmr *VmRef) (disks []DiskInfo, err error) {
-    var data map[string]interface{}
-    url := fmt.Sprintf("/vm/v3/disk?where=host.id+EQ+%d", vmr.vmId)
-    err = c.GetJsonRetryable(url, &data, 3)
-    if err != nil {
-        return nil, err
-    }
-    if data["list"] == nil {
-        return []DiskInfo{}, nil
-    }
-    j, _ := json.Marshal(data["list"])
-    err = json.Unmarshal(j, &disks)
-    return disks, err
+	var data map[string]interface{}
+	url := fmt.Sprintf("/vm/v3/disk?where=host.id+EQ+%d", vmr.vmId)
+	err = c.GetJsonRetryable(url, &data, 3)
+	if err != nil {
+		return nil, err
+	}
+	if data["list"] == nil {
+		return []DiskInfo{}, nil
+	}
+	j, _ := json.Marshal(data["list"])
+	if err = json.Unmarshal(j, &disks); err != nil {
+		return nil, err
+	}
+	for i := range disks {
+		disks[i].BootOrder = disks[i].Host.BootOrder
+		disks[i].IsMain = disks[i].Host.IsMain
+		disks[i].HostId = disks[i].Host.Id
+		if disks[i].Host.Bus != "" {
+			disks[i].Bus = disks[i].Host.Bus
+		}
+	}
+	return disks, nil
 }
 func NewConfigQemuFromApi(vmr *VmRef, client *Client) (config *ConfigQemu, err error) {
     var vmConfig map[string]interface{}
