@@ -8,6 +8,7 @@ import (
 )
 type DiskInfo struct {
     Id        int    `json:"id"`
+	Name    string `json:"name"`
     SizeMib   int    `json:"size_mib"`
     Storage   struct {
         Id   int    `json:"id"`
@@ -15,7 +16,7 @@ type DiskInfo struct {
     } `json:"storage"`
     BootOrder int   `json:"boot_order"`
     Tags      []int `json:"tags"`
-    HostId    int   `json:"host_id"` // если API возвращает
+    HostId    int   `json:"host_id"`
 }
 type ConfigDisk struct {
 	Size		int	    `json:"disk_mib"`
