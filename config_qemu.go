@@ -6,19 +6,26 @@ import (
 	"time"
 )
 type DiskInfo struct {
-    Id        int    `json:"id"`
-	Name    string `json:"name"`
-    SizeMib   int    `json:"size_mib"`
-    Storage   struct {
-        Id   int    `json:"id"`
-        Name string `json:"name"`
-    } `json:"storage"`
-    BootOrder int   `json:"boot_order"`
-    Tags      []int `json:"tags"`
-    HostId    int   `json:"host_id"`
-	Bus        string `json:"bus"`
-	IsMain     bool   `json:"is_main"`
+	Id         int    `json:"id"`
+	Name       string `json:"name"`
+	SizeMib    int    `json:"size_mib"`
+	Storage    struct {
+		Id   int    `json:"id"`
+		Name string `json:"name"`
+	} `json:"storage"`
+	Tags       []int  `json:"tags"`
 	ExpandPart string `json:"expand_part"`
+	Bus        string `json:"bus"`
+	BootOrder int `json:"-"`
+	IsMain    bool `json:"-"`
+	HostId    int `json:"-"`
+	Host struct {
+		Id        int    `json:"id"`
+		Name      string `json:"name"`
+		BootOrder int    `json:"boot_order"`
+		IsMain    bool   `json:"is_main"`
+		Bus       string `json:"bus"`
+	} `json:"host"`
 }
 type ConfigDisk struct {
 	Size		int	    `json:"disk_mib"`
