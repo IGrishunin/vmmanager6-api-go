@@ -187,7 +187,10 @@ func (c *Client) EditVmDisk(diskId int, params map[string]interface{}) error {
 }
 func (c *Client) LinkVmDisk(vmr *VmRef, diskId int, bus string, isMain bool) error {
 	url := fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId)
-	params := map[string]interface{}{"bus": bus, "is_main": isMain}
+	params := map[string]interface{}{"bus": bus}
+	if isMain {
+		params["is_main"] = true // отправляем только когда явно нужен основной
+	}
 	var data map[string]interface{}
 	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
 	if err != nil {
