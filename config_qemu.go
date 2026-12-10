@@ -134,6 +134,19 @@ type NodeIface struct {
 	Type string `json:"type"`
 	IsMainNetwork bool   `json:"is_main_network"`
 }
+func (c *Client) SetVmDiskOrder(vmr *VmRef, order []map[string]interface{}) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/disk_order", vmr.vmId)
+	params := map[string]interface{}{"disks": order}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error setting disk order for VM %d: %v (params: %v)", vmr.vmId, err, params)
+	}
+	if data == nil {
+		return fmt.Errorf("can't set disk order for VM %d", vmr.vmId)
+	}
+	return c.WaitForCompletion(data)
+}
 func (c *Client) EditVmDisk(diskId int, params map[string]interface{}) error {
 	url := fmt.Sprintf("/vm/v3/disk/%d", diskId)
 	var data map[string]interface{}
