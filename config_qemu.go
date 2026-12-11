@@ -92,6 +92,7 @@ type ConfigQemu struct {
 	Domain		string	    `json:"domain"`
 	Os		OsConfig    `json:"os"`
 	Anti_spoofing		bool	`json:"anti_spoofing"`
+	AntiSpoofing        bool `json:"anti_spoofing"`
 	IPv4		[]Ipv4Config	`json:"ip4"`
 }
 type ConfigNewQemu struct {
