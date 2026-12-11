@@ -139,7 +139,8 @@ type HostIface struct {
 	Mac           string   `json:"mac"`
 	Model         string   `json:"model"`
 	Ip            []string `json:"ip"`
-	Vxlan         int `json:"vxlan"`
+	Vxlan         int      `json:"vxlan"`
+	IpNet         int      `json:"ipnet"`
 }
 
 type NodeIface struct {
