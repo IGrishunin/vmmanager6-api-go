@@ -353,6 +353,26 @@ func (c *Client) UpdateVmIfaceIpSettings(vmr *VmRef, ifaceId int, params map[str
 	}
 	return c.WaitForCompletion(data)
 }
+func (c *Client) GetVxlanIpnets(vxlanId int) (map[int]string, error) {
+	var data map[string]interface{}
+	err := c.GetJsonRetryable(fmt.Sprintf("/vm/v3/vxlan/%d", vxlanId), &data, 3)
+	if err != nil {
+		return nil, err
+	}
+	raw, _ := json.Marshal(data["ipnets"])
+	var items []struct {
+		Id   int    `json:"id"`
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return nil, err
+	}
+	out := map[int]string{}
+	for _, it := range items {
+		out[it.Id] = it.Name // "192.168.0.0/24"
+	}
+	return out, nil
+}
 func (c *Client) GetVmIfaces(vmr *VmRef) (ifaces []HostIface, err error) {
 	var data map[string]interface{}
 	err = c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/iface", vmr.vmId), &data, 3)
