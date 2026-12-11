@@ -506,3 +506,52 @@ func (c *Client) RenameVm(vmr *VmRef, name string) error {
 	}
 	return c.WaitForCompletion(data)
 }
+
+func (c *Client) GetTaskExitstatus(taskUpid int) (exitStatus string, err error) {
+	var data map[string]interface{}
+	url := fmt.Sprintf("/vm/v3/task?where=consul_id+EQ+%d", taskUpid)
+	err = c.GetJsonRetryable(url, &data, 3)
+	if err == nil {
+		tasks, _ := data["list"].([]interface{})
+		if len(tasks) == 0 {
+			return "", fmt.Errorf("task %d not found", taskUpid)
+		}
+		task := tasks[0].(map[string]interface{})
+		exitStatus, _ = task["status"].(string)
+	}
+	if err == nil && exitStatus == "complete" {
+		return exitStatus, nil
+	}
+	return exitStatus, fmt.Errorf("task %d not complete (status %q)", taskUpid, exitStatus)
+}
+
+func (c *Client) WaitForCompletion(taskResponse map[string]interface{}) error {
+	if taskResponse["error"] != nil {
+		errJSON, _ := json.MarshalIndent(taskResponse["error"], "", "  ")
+		return fmt.Errorf("error response: %v", string(errJSON))
+	}
+	if taskResponse["task"] == nil {
+		return nil
+	}
+	taskUpid := int(taskResponse["task"].(float64))
+	timeout := c.TaskTimeout
+	if timeout <= 0 {
+		timeout = 600
+	}
+	waited, lastStatus := 0, "unknown"
+	for waited < timeout {
+		status, err := c.GetTaskExitstatus(taskUpid)
+		if err == nil {
+			return nil
+		}
+		if status != "" {
+			lastStatus = status
+		}
+		if status == "fail" {
+			return fmt.Errorf("task %d failed", taskUpid)
+		}
+		time.Sleep(TaskStatusCheckInterval * time.Second)
+		waited += TaskStatusCheckInterval
+	}
+	return fmt.Errorf("wait timeout (%ds) for task %d, last status %q", timeout, taskUpid, lastStatus)
+}
