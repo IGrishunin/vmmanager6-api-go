@@ -95,7 +95,7 @@ type ConfigQemu struct {
 	IPv4		[]Ipv4Config	`json:"ip4"`
 }
 type UpdateConfigQemu struct {
-	Name            string      `json:"name"`
+	Name            string      `json:"name,omitempty"`
 	Description     string      `json:"comment"`
 }
 type ConfigNewQemu struct {
@@ -501,4 +501,18 @@ func (config ReinstallOS) ReinstallOS(vmr *VmRef, client *Client) (err error) {
                 return fmt.Errorf("error reinstalling of VM id %v: %v (params: %v)", vmr.vmId, err, config)
 	}
 	return
+}
+
+func (c *Client) RenameVm(vmr *VmRef, name string) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/rename", vmr.vmId)
+	params := map[string]interface{}{"name": name}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error renaming VM %d to %q: %v", vmr.vmId, name, err)
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
 }
