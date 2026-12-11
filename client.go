@@ -649,3 +649,24 @@ func (c *Client) GetVxLANIdByName(account int, name string) (id string, err erro
 	id = fmt.Sprint(data["list"].([]interface{})[0].(map[string]interface{})["id"].(float64))
 	return
 }
+
+func (c *Client) SetVmComment(vmr *VmRef, comment string) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/comment", vmr.vmId)
+	var data map[string]interface{}
+	if comment == "" {
+		_, err := c.session.DeleteJSON(url, nil, nil, nil, &data)
+		if err != nil {
+			return fmt.Errorf("error clearing comment of VM %d: %v", vmr.vmId, err)
+		}
+	} else {
+		params := map[string]interface{}{"comment": comment}
+		_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+		if err != nil {
+			return fmt.Errorf("error updating comment of VM %d: %v", vmr.vmId, err)
+		}
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
