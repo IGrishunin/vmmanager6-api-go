@@ -121,9 +121,10 @@ type ReinstallOS struct {
 	EmailMode	string      `json:"send_email_mode"`
 }
 type ResourcesQemu struct {
-    Cores		int	`json:"cpu_number"`
-    Memory		int	`json:"ram_mib"`
-    CpuMode		string  `json:"cpu_mode"`
+    Cores		 int	`json:"cpu_number"`
+    Memory		 int	`json:"ram_mib"`
+    CpuMode		 string `json:"cpu_mode"`
+	AntiSpoofing bool   `json:"anti_spoofing"`
 }
 type HostIface struct {
 	Id            int      `json:"id"`
