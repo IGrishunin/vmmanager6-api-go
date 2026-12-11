@@ -225,20 +225,6 @@ func (c *Client) UpdateQemuDisk(config ConfigDisk) (err error) {
         err = c.WaitForCompletion(data)
         return
 }
-// Update configuration of VM
-func (c *Client) UpdateQemuConfig(vmr *VmRef, config UpdateConfigQemu) (err error) {
-	url := fmt.Sprintf("/vm/v3/host/%d", vmr.vmId)
-        var data map[string]interface{}
-
-        _, err = c.session.PostJSON(url, nil, nil, &config, &data)
-        if err != nil {
-                return
-        }
-	if data == nil {
-		return fmt.Errorf("Can't update VM %v config", vmr.vmId)
-	}
-        return
-}
 // Reinstall VM to new OS
 func (c *Client) ReinstallQemu(vmr *VmRef, config ReinstallOS) (err error) {
 	url := fmt.Sprintf("/vm/v3/host/%d/reinstall", vmr.vmId)

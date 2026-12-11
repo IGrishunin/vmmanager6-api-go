@@ -94,10 +94,6 @@ type ConfigQemu struct {
 	Anti_spoofing		bool	`json:"anti_spoofing"`
 	IPv4		[]Ipv4Config	`json:"ip4"`
 }
-type UpdateConfigQemu struct {
-	Name            string      `json:"name,omitempty"`
-	Description     string      `json:"comment"`
-}
 type ConfigNewQemu struct {
 	Name            string      	`json:"name"`
 	Description     string      	`json:"comment"`
@@ -483,14 +479,6 @@ func (config ConfigDisk) UpdateDisk(client *Client) (err error) {
 	err = client.UpdateQemuDisk(config)
 	if err != nil {
                 return fmt.Errorf("error updating disk of VM: %v (params: %v)", err, config)
-	}
-	return
-}
-
-func (config UpdateConfigQemu) UpdateConfig(vmr *VmRef, client *Client) (err error) {
-	err = client.UpdateQemuConfig(vmr, config)
-	if err != nil {
-                return fmt.Errorf("error updating config of VM id %v: %v (params: %v)", vmr.vmId, err, config)
 	}
 	return
 }
