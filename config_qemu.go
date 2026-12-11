@@ -81,18 +81,19 @@ type DiskConfig struct {
 }
 // ConfigQemu - VMmanager6 API QEMU options
 type ConfigQemu struct {
-	Name            string      `json:"name"`
-	Description     string      `json:"comment"`
-	QemuCores       int         `json:"cpu_number"`
-	Memory          int         `json:"ram_mib"`
-	QemuDisks       ConfigDisk  `json:"disk"`
-	Cluster		ClusterConfig	`json:"cluster"`
-	Node		NodeConfig		`json:"node"`
-	Account		AccountConfig	`json:"account"`
-	Domain		string	    `json:"domain"`
-	Os		OsConfig    `json:"os"`
-	AntiSpoofing        bool `json:"anti_spoofing"`
-	IPv4		[]Ipv4Config	`json:"ip4"`
+	Name         string        `json:"name"`
+	Description  string        `json:"comment"`
+	QemuCores    int           `json:"cpu_number"`
+	Memory       int           `json:"ram_mib"`
+	QemuDisks    ConfigDisk    `json:"disk"`
+	Cluster		 ClusterConfig `json:"cluster"`
+	Node		 NodeConfig	   `json:"node"`
+	Account		 AccountConfig `json:"account"`
+	Domain		 string	       `json:"domain"`
+	Os		     OsConfig      `json:"os"`
+	AntiSpoofing bool          `json:"anti_spoofing"`
+	CpuMode      string        `json:"cpu_mode"`
+	IPv4		 []Ipv4Config  `json:"ip4"`
 }
 type ConfigNewQemu struct {
 	Name            string      	`json:"name"`
