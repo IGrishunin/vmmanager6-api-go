@@ -96,25 +96,25 @@ type ConfigQemu struct {
 	IPv4		 []Ipv4Config  `json:"ip4"`
 }
 type ConfigNewQemu struct {
-	Name            string      	`json:"name"`
-	Description     string      	`json:"comment"`
-	QemuCores       int         	`json:"cpu_number"`
-	Memory          int         	`json:"ram_mib"`
-	Disks           []DiskConfig    `json:"disks"`
-	Cluster			int	    		`json:"cluster"`
-	Account			int	    		`json:"account"`
-	Node 			int 			`json:"node,omitempty"`
-	Domain			string	    	`json:"domain"`
-	Os				int         	`json:"os"`
-	Anti_spoofing	bool	        `json:"anti_spoofing"`
-	IPv4			int	    		`json:"ipv4_number"`
-	IPv4Pools		[]int	    	`json:"ipv4_pool"`
-	Password		string	    	`json:"password"`
-	CpuMode			string		    `json:"cpu_mode"`
-	Recipes 		[]RecipeConfig 	`json:"recipe_list"`
+	Name             string      	`json:"name"`
+	Description      string      	`json:"comment"`
+	QemuCores        int         	`json:"cpu_number"`
+	Memory           int         	`json:"ram_mib"`
+	Disks            []DiskConfig   `json:"disks,omitempty"`
+	Cluster			 int	    	`json:"cluster"`
+	Account			 int	    	`json:"account"`
+	Node 			 int 			`json:"node,omitempty"`
+	Domain			 string	    	`json:"domain"`
+	Os				 int         	`json:"os"`
+	Anti_spoofing	 bool	        `json:"anti_spoofing"`
+	IPv4			 int	    	`json:"ipv4_number"`
+	IPv4Pools		 []int	    	`json:"ipv4_pool"`
+	Password		 string	    	`json:"password"`
+	CpuMode			 string		    `json:"cpu_mode"`
+	Recipes 		 []RecipeConfig `json:"recipe_list"`
 	CustomInterfaces []interface{}  `json:"custom_interfaces"`
-	Vxlans			[]interface{}   `json:"vxlan"`
-	Preset		int	`json:"preset"`
+	Vxlans			 []interface{}  `json:"vxlan"`
+	Preset		     int	        `json:"preset"`
 }
 type ReinstallOS struct {
 	Id		int         `json:"os"`
