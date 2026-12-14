@@ -273,39 +273,52 @@ func (c *Client) ChangeOwner(vmr *VmRef, owner int) (err error) {
 }
 // Get exit status for task in VMmanager
 func (c *Client) GetTaskExitstatus(taskUpid int) (exitStatus string, err error) {
-        url := fmt.Sprintf("/vm/v3/task?where=consul_id+EQ+%v", taskUpid)
-        var data map[string]interface{}
-        _, err = c.session.GetJSON(url, nil, nil, &data)
-        if err == nil {
-		tasks := data["list"].([]interface{})
+	var data map[string]interface{}
+	url := fmt.Sprintf("/vm/v3/task?where=consul_id+EQ+%d", taskUpid)
+	err = c.GetJsonRetryable(url, &data, 3)
+	if err == nil {
+		tasks, _ := data["list"].([]interface{})
+		if len(tasks) == 0 {
+			return "", fmt.Errorf("task %d not found", taskUpid)
+		}
 		task := tasks[0].(map[string]interface{})
-                exitStatus = task["status"].(string)
-        }
-        if exitStatus != exitStatusSuccess {
-                err = fmt.Errorf(exitStatus)
-        }
-        return
+		exitStatus, _ = task["status"].(string)
+	}
+	if err == nil && exitStatus == "complete" {
+		return exitStatus, nil
+	}
+	return exitStatus, fmt.Errorf("task %d not complete (status %q)", taskUpid, exitStatus)
 }
 // WaitForCompletion - poll the API for task completion
-func (c *Client) WaitForCompletion(taskResponse map[string]interface{}) (err error) {
-        if taskResponse["error"] != nil {
-                errJSON, _ := json.MarshalIndent(taskResponse["error"], "", "  ")
-		return fmt.Errorf("error reponse: %v", string(errJSON))
-        }
-        if taskResponse["task"] == nil {
-                return nil
-        }
-        waited := 0
-        taskUpid := int(taskResponse["task"].(float64))
-        for waited < c.TaskTimeout {
-                _, statErr := c.GetTaskExitstatus(taskUpid)
-                if statErr == nil {
-                        return nil
-                }
-                time.Sleep(TaskStatusCheckInterval * time.Second)
-                waited = waited + TaskStatusCheckInterval
-        }
-        return fmt.Errorf("Wait timeout for: %v", taskUpid)
+func (c *Client) WaitForCompletion(taskResponse map[string]interface{}) error {
+	if taskResponse["error"] != nil {
+		errJSON, _ := json.MarshalIndent(taskResponse["error"], "", "  ")
+		return fmt.Errorf("error response: %v", string(errJSON))
+	}
+	if taskResponse["task"] == nil {
+		return nil
+	}
+	taskUpid := int(taskResponse["task"].(float64))
+	timeout := c.TaskTimeout
+	if timeout <= 0 {
+		timeout = 600
+	}
+	waited, lastStatus := 0, "unknown"
+	for waited < timeout {
+		status, err := c.GetTaskExitstatus(taskUpid)
+		if err == nil {
+			return nil
+		}
+		if status != "" {
+			lastStatus = status
+		}
+		if status == "fail" {
+			return fmt.Errorf("task %d failed", taskUpid)
+		}
+		time.Sleep(TaskStatusCheckInterval * time.Second)
+		waited += TaskStatusCheckInterval
+	}
+	return fmt.Errorf("wait timeout (%ds) for task %d, last status %q", timeout, taskUpid, lastStatus)
 }
 // Create new network in VMmanager
 func (c *Client) CreateNetwork(netParams ConfigNewNetwork) (vmid string, err error) {
