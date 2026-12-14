@@ -110,12 +110,11 @@ type ConfigNewQemu struct {
 	IPv4			 int	    	`json:"ipv4_number"`
 	IPv4Pools		 []int	    	`json:"ipv4_pool"`
 	Password		 string	    	`json:"password"`
-	CpuMode			 string		    `json:"cpu_mode"`
 	Recipes 		 []RecipeConfig `json:"recipe_list"`
 	CustomInterfaces []interface{}  `json:"custom_interfaces"`
 	Vxlans			 []interface{}  `json:"vxlan"`
 	Preset		     int	        `json:"preset"`
-	CpuMode string `json:"cpu_mode,omitempty"`
+	CpuMode          string         `json:"cpu_mode,omitempty"`
 }
 type ReinstallOS struct {
 	Id		int         `json:"os"`
