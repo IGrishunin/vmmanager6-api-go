@@ -98,8 +98,8 @@ type ConfigQemu struct {
 type ConfigNewQemu struct {
 	Name             string      	`json:"name"`
 	Description      string      	`json:"comment"`
-	QemuCores        int         	`json:"cpu_number"`
-	Memory           int         	`json:"ram_mib"`
+	QemuCores        int         	`json:"cpu_number,omitempty"`
+	Memory           int         	`json:"ram_mib,omitempty"`
 	Disks            []DiskConfig   `json:"disks,omitempty"`
 	Cluster			 int	    	`json:"cluster"`
 	Account			 int	    	`json:"account"`
