@@ -115,6 +115,7 @@ type ConfigNewQemu struct {
 	CustomInterfaces []interface{}  `json:"custom_interfaces"`
 	Vxlans			 []interface{}  `json:"vxlan"`
 	Preset		     int	        `json:"preset"`
+	CpuMode string `json:"cpu_mode,omitempty"`
 }
 type ReinstallOS struct {
 	Id		int         `json:"os"`
