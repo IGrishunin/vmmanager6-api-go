@@ -127,6 +127,7 @@ type ResourcesQemu struct {
     Cores		 int	`json:"cpu_number"`
     Memory		 int	`json:"ram_mib"`
     CpuMode		 string `json:"cpu_mode"`
+	EfiBoot	 bool	`json:"efi_boot"`
 	AntiSpoofing bool   `json:"anti_spoofing"`
 }
 type HostIface struct {
