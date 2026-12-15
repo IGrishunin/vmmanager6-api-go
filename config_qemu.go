@@ -85,6 +85,7 @@ type ConfigQemu struct {
 	Description  string        `json:"comment"`
 	QemuCores    int           `json:"cpu_number"`
 	Memory       int           `json:"ram_mib"`
+	EfiBoot      bool          `json:"efi_boot"`
 	QemuDisks    ConfigDisk    `json:"disk"`
 	Cluster		 ClusterConfig `json:"cluster"`
 	Node		 NodeConfig	   `json:"node"`
@@ -100,6 +101,7 @@ type ConfigNewQemu struct {
 	Description      string      	`json:"comment"`
 	QemuCores        int         	`json:"cpu_number,omitempty"`
 	Memory           int         	`json:"ram_mib,omitempty"`
+	EfiBoot          bool        	`json:"efi_boot,omitempty"`
 	Disks            []DiskConfig   `json:"disks,omitempty"`
 	Cluster			 int	    	`json:"cluster"`
 	Account			 int	    	`json:"account"`

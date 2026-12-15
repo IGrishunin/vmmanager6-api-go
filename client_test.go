@@ -5,7 +5,7 @@ import (
 	"testing"
 	"github.com/stretchr/testify/assert"
 	"log"
-//	"time"
+	"time"
 //	"fmt"
 )
 //func TestCreateVM(t *testing.T) {
