@@ -539,9 +539,9 @@ func (c *Client) GetVmFirewallRules(vmr *VmRef) ([]FirewallRule, error) {
 	return rules, nil
 }
 func (c *Client) SetVmFirewallRules(vmr *VmRef, rules []FirewallRule) error {
-	url := fmt.Sprintf("/vm/v3/host/%d/firewall", vmr.vmId) // ← подтвердить
+	url := fmt.Sprintf("/vm/v3/host/%d/resource", vmr.vmId)
 	if rules == nil {
-		rules = []FirewallRule{} // пустой массив = снять все правила, не null
+		rules = []FirewallRule{} // [] = снять все правила, а не null
 	}
 	params := map[string]interface{}{"firewall_rules": rules}
 	var data map[string]interface{}
