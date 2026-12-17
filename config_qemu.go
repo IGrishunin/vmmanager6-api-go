@@ -119,6 +119,7 @@ type ConfigNewQemu struct {
 	Vxlans              []interface{}  `json:"vxlan"`
 	Preset              int            `json:"preset"`
 	CpuMode             string         `json:"cpu_mode,omitempty"`
+	FirewallRules       []FirewallRule `json:"firewall_rules,omitempty"`
 }
 type ReinstallOS struct {
 	Id		int         `json:"os"`
@@ -151,6 +152,13 @@ type NodeIface struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	IsMainNetwork bool   `json:"is_main_network"`
+}
+type FirewallRule struct {
+	Action    string   `json:"action"`
+	Direction string   `json:"direction"`
+	Protocols []string `json:"protocols"`
+	PortStart int      `json:"portstart"`
+	PortEnd   int      `json:"portend"`
 }
 func (c *Client) SetMainDisk(vmr *VmRef, diskId int) error {
 	url := fmt.Sprintf("/vm/v3/host/%d/disk/%d", vmr.vmId, diskId)
@@ -505,6 +513,41 @@ func (c *Client) RenameVm(vmr *VmRef, name string) error {
 	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
 	if err != nil {
 		return fmt.Errorf("error renaming VM %d to %q: %v", vmr.vmId, name, err)
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
+func (c *Client) GetVmFirewallRules(vmr *VmRef) ([]FirewallRule, error) {
+	info, err := c.GetVmInfo(vmr)
+	if err != nil {
+		return nil, err
+	}
+	raw, ok := info["firewall_rules"]
+	if !ok || raw == nil {
+		return nil, nil
+	}
+	j, err := json.Marshal(raw)
+	if err != nil {
+		return nil, err
+	}
+	var rules []FirewallRule
+	if err := json.Unmarshal(j, &rules); err != nil {
+		return nil, fmt.Errorf("can't parse firewall_rules of VM %d: %v", vmr.vmId, err)
+	}
+	return rules, nil
+}
+func (c *Client) SetVmFirewallRules(vmr *VmRef, rules []FirewallRule) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/firewall", vmr.vmId) // ← подтвердить
+	if rules == nil {
+		rules = []FirewallRule{} // пустой массив = снять все правила, не null
+	}
+	params := map[string]interface{}{"firewall_rules": rules}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error setting firewall rules on VM %d: %v (params: %v)", vmr.vmId, err, params)
 	}
 	if data == nil {
 		return nil
