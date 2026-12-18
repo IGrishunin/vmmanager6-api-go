@@ -28,6 +28,7 @@ type DiskInfo struct {
 		IsMain    bool   `json:"is_main"`
 		Bus       string `json:"bus"`
 	} `json:"host"`
+	LiveResize bool `json:"live_resize"`
 }
 type ConfigDisk struct {
 	Size		int	    `json:"disk_mib"`
@@ -634,6 +635,35 @@ func (c *Client) SetVmHotPlug(vmr *VmRef, hotPlug bool) error {
 			return nil
 		}
 		return fmt.Errorf("error setting hot_plug on VM %d: %v", vmr.vmId, err)
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
+func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
+	disks, err := c.GetVmDisks(vmr)
+	if err != nil {
+		return err
+	}
+	mainId := 0
+	for _, d := range disks {
+		if d.IsMain {
+			mainId = d.Id
+			break
+		}
+	}
+	if mainId == 0 {
+		return fmt.Errorf("can't find main disk of VM %d to set live_resize", vmr.vmId)
+	}
+	params := map[string]interface{}{"live_resize": live}
+	var data map[string]interface{}
+	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/disk/%d", mainId), nil, nil, &params, &data)
+	if err != nil {
+		if isNoChangeError(err) {
+			return nil
+		}
+		return fmt.Errorf("error setting live_resize on disk %d of VM %d: %v", mainId, vmr.vmId, err)
 	}
 	if data == nil {
 		return nil
