@@ -556,3 +556,51 @@ func (c *Client) SetVmFirewallRules(vmr *VmRef, rules []FirewallRule) error {
 	return fmt.Errorf("VM %d: platform said 'nothing to change' but rules differ; want %+v, have %+v",
 		vmr.vmId, rules, cur)
 }
+func isNoChangeError(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := err.Error()
+	return strings.Contains(s, "\"code\":5319") ||
+		strings.Contains(s, "VM-5319") ||
+		strings.Contains(s, "Nothing to change")
+}
+func firewallRuleKey(r FirewallRule) string {
+	p := append([]string(nil), r.Protocols...)
+	sort.Strings(p)
+	return fmt.Sprintf("%s|%s|%s|%d-%d",
+		r.Action, r.Direction, strings.Join(p, ","), r.PortStart, r.PortEnd)
+}
+func sameFirewallRuleSet(a, b []FirewallRule) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	m := map[string]int{}
+	for _, r := range a {
+		m[firewallRuleKey(r)]++
+	}
+	for _, r := range b {
+		k := firewallRuleKey(r)
+		if m[k] == 0 {
+			return false
+		}
+		m[k]--
+	}
+	return true
+}
+func (c *Client) postFirewallRules(vmr *VmRef, rules []FirewallRule) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/resource", vmr.vmId)
+	if rules == nil {
+		rules = []FirewallRule{} // [] снимает все правила, null — нет
+	}
+	params := map[string]interface{}{"firewall_rules": rules}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return err
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
