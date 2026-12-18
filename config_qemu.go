@@ -100,6 +100,7 @@ type ConfigQemu struct {
 	CpuMode             string        `json:"cpu_mode"`
 	IPv4                []Ipv4Config  `json:"ip4"`
 	HotPlug             bool          `json:"hot_plug"`
+	LiveResize          bool          `json:"live_resize"`
 }
 type ConfigNewQemu struct {
 	Name                string         `json:"name"`
