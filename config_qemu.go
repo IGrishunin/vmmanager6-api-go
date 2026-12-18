@@ -539,18 +539,20 @@ func (c *Client) GetVmFirewallRules(vmr *VmRef) ([]FirewallRule, error) {
 	return rules, nil
 }
 func (c *Client) SetVmFirewallRules(vmr *VmRef, rules []FirewallRule) error {
-	url := fmt.Sprintf("/vm/v3/host/%d/resource", vmr.vmId)
-	if rules == nil {
-		rules = []FirewallRule{} // [] = снять все правила, а не null
-	}
-	params := map[string]interface{}{"firewall_rules": rules}
-	var data map[string]interface{}
-	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
-	if err != nil {
-		return fmt.Errorf("error setting firewall rules on VM %d: %v (params: %v)", vmr.vmId, err, params)
-	}
-	if data == nil {
+	err := c.postFirewallRules(vmr, rules)
+	if err == nil {
 		return nil
 	}
-	return c.WaitForCompletion(data)
+	if !isNoChangeError(err) {
+		return fmt.Errorf("error setting firewall rules on VM %d: %v (params: %v)", vmr.vmId, err, rules)
+	}
+	cur, gerr := c.GetVmFirewallRules(vmr)
+	if gerr != nil {
+		return gerr
+	}
+	if sameFirewallRuleSet(cur, rules) {
+		return nil
+	}
+	return fmt.Errorf("VM %d: platform said 'nothing to change' but rules differ; want %+v, have %+v",
+		vmr.vmId, rules, cur)
 }
