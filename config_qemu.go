@@ -647,22 +647,22 @@ func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
 	if err != nil {
 		return err
 	}
-	var main *DiskInfo
-	for i := range disks {
-		if disks[i].IsMain {
-			main = &disks[i]
+	mainId := 0
+	for _, d := range disks {
+		if d.IsMain {
+			mainId = d.Id
 			break
 		}
 	}
-	if main == nil {
+	if mainId == 0 {
 		return fmt.Errorf("can't find main disk of VM %d to set live_resize", vmr.vmId)
 	}
 
 	params := map[string]interface{}{"live_resize": live}
 	var data map[string]interface{}
-	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/disk/%d", main.Id), nil, nil, &params, &data)
+	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/disk/%d", mainId), nil, nil, &params, &data)
 	if err != nil && !isNoChangeError(err) {
-		return fmt.Errorf("error setting live_resize on disk %d of VM %d: %v", main.Id, vmr.vmId, err)
+		return fmt.Errorf("error setting live_resize on disk %d of VM %d: %v", mainId, vmr.vmId, err)
 	}
 	if data != nil {
 		if err := c.WaitForCompletion(data); err != nil {
@@ -670,19 +670,29 @@ func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
 		}
 	}
 
-	// сверяемся с фактом — молчаливый успех недопустим
-	after, err := c.GetVmDisks(vmr)
-	if err != nil {
-		return err
-	}
-	for _, d := range after {
-		if d.Id == main.Id {
-			if d.LiveResize != live {
-				return fmt.Errorf("VM %d: live_resize not applied: want %v, disk %d reports %v",
-					vmr.vmId, live, d.Id, d.LiveResize)
+	// Polling: платформа может обновить состояние асинхронно после complete
+	const maxAttempts = 10
+	const sleepInterval = 2 * time.Second
+	
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		disks, err := c.GetVmDisks(vmr)
+		if err != nil {
+			return err
+		}
+		
+		for _, d := range disks {
+			if d.Id == mainId {
+				if d.LiveResize == live {
+					return nil // успех
+				}
+				break
 			}
-			return nil
+		}
+		
+		if attempt < maxAttempts {
+			time.Sleep(sleepInterval)
 		}
 	}
-	return fmt.Errorf("VM %d: disk %d disappeared while setting live_resize", vmr.vmId, main.Id)
+	
+	return fmt.Errorf("VM %d: live_resize not applied after %d attempts (want %v)", vmr.vmId, maxAttempts, live)
 }
