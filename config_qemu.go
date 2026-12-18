@@ -646,27 +646,42 @@ func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
 	if err != nil {
 		return err
 	}
-	mainId := 0
-	for _, d := range disks {
-		if d.IsMain {
-			mainId = d.Id
+	var main *DiskInfo
+	for i := range disks {
+		if disks[i].IsMain {
+			main = &disks[i]
 			break
 		}
 	}
-	if mainId == 0 {
+	if main == nil {
 		return fmt.Errorf("can't find main disk of VM %d to set live_resize", vmr.vmId)
 	}
+
 	params := map[string]interface{}{"live_resize": live}
 	var data map[string]interface{}
-	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/disk/%d", mainId), nil, nil, &params, &data)
+	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/disk/%d", main.Id), nil, nil, &params, &data)
+	if err != nil && !isNoChangeError(err) {
+		return fmt.Errorf("error setting live_resize on disk %d of VM %d: %v", main.Id, vmr.vmId, err)
+	}
+	if data != nil {
+		if err := c.WaitForCompletion(data); err != nil {
+			return err
+		}
+	}
+
+	// сверяемся с фактом — молчаливый успех недопустим
+	after, err := c.GetVmDisks(vmr)
 	if err != nil {
-		if isNoChangeError(err) {
+		return err
+	}
+	for _, d := range after {
+		if d.Id == main.Id {
+			if d.LiveResize != live {
+				return fmt.Errorf("VM %d: live_resize not applied: want %v, disk %d reports %v",
+					vmr.vmId, live, d.Id, d.LiveResize)
+			}
 			return nil
 		}
-		return fmt.Errorf("error setting live_resize on disk %d of VM %d: %v", mainId, vmr.vmId, err)
 	}
-	if data == nil {
-		return nil
-	}
-	return c.WaitForCompletion(data)
+	return fmt.Errorf("VM %d: disk %d disappeared while setting live_resize", vmr.vmId, main.Id)
 }
