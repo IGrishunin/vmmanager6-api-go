@@ -658,6 +658,7 @@ func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
 		return fmt.Errorf("can't find main disk of VM %d to set live_resize", vmr.vmId)
 	}
 
+	// POST на основной диск
 	params := map[string]interface{}{"live_resize": live}
 	var data map[string]interface{}
 	_, err = c.session.PostJSON(fmt.Sprintf("/vm/v3/disk/%d", mainId), nil, nil, &params, &data)
@@ -670,29 +671,14 @@ func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
 		}
 	}
 
-	// Polling: платформа может обновить состояние асинхронно после complete
-	const maxAttempts = 10
-	const sleepInterval = 2 * time.Second
-	
-	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		disks, err := c.GetVmDisks(vmr)
-		if err != nil {
-			return err
-		}
-		
-		for _, d := range disks {
-			if d.Id == mainId {
-				if d.LiveResize == live {
-					return nil // успех
-				}
-				break
-			}
-		}
-		
-		if attempt < maxAttempts {
-			time.Sleep(sleepInterval)
-		}
+	// Проверка факта через GET /host/{id} (платформа хранит live_resize на уровне ВМ)
+	var vmInfo map[string]interface{}
+	if err := c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d", vmr.vmId), &vmInfo, 3); err != nil {
+		return err
 	}
-	
-	return fmt.Errorf("VM %d: live_resize not applied after %d attempts (want %v)", vmr.vmId, maxAttempts, live)
+	gotLiveResize, _ := vmInfo["live_resize"].(bool)
+	if gotLiveResize != live {
+		return fmt.Errorf("VM %d: live_resize not applied: want %v, have %v", vmr.vmId, live, gotLiveResize)
+	}
+	return nil
 }
