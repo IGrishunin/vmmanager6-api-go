@@ -541,13 +541,14 @@ func (c *Client) GetVmFirewallRules(vmr *VmRef) ([]FirewallRule, error) {
 	return rules, nil
 }
 func (c *Client) SetVmFirewallRules(vmr *VmRef, rules []FirewallRule) error {
-	err := c.postFirewallRules(vmr, rules)
-	if err == nil {
-		return nil
+	if rules == nil {
+		rules = []FirewallRule{}
 	}
-	if !isNoChangeError(err) {
+	err := c.postFirewallRules(vmr, rules)
+	if err != nil && !isNoChangeError(err) {
 		return fmt.Errorf("error setting firewall rules on VM %d: %v (params: %v)", vmr.vmId, err, rules)
 	}
+
 	cur, gerr := c.GetVmFirewallRules(vmr)
 	if gerr != nil {
 		return gerr
@@ -555,8 +556,22 @@ func (c *Client) SetVmFirewallRules(vmr *VmRef, rules []FirewallRule) error {
 	if sameFirewallRuleSet(cur, rules) {
 		return nil
 	}
-	return fmt.Errorf("VM %d: platform said 'nothing to change' but rules differ; want %+v, have %+v",
-		vmr.vmId, rules, cur)
+
+	if err := c.postFirewallRules(vmr, []FirewallRule{}); err != nil && !isNoChangeError(err) {
+		return fmt.Errorf("error clearing firewall rules on VM %d: %v", vmr.vmId, err)
+	}
+	if err := c.postFirewallRules(vmr, rules); err != nil && !isNoChangeError(err) {
+		return fmt.Errorf("VM %d left WITHOUT firewall rules, re-apply failed: %v (params: %v)", vmr.vmId, err, rules)
+	}
+
+	cur, gerr = c.GetVmFirewallRules(vmr)
+	if gerr != nil {
+		return gerr
+	}
+	if !sameFirewallRuleSet(cur, rules) {
+		return fmt.Errorf("VM %d: firewall rules still differ after re-apply; want %+v, have %+v", vmr.vmId, rules, cur)
+	}
+	return nil
 }
 func isNoChangeError(err error) bool {
 	if err == nil {
