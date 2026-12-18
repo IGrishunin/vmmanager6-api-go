@@ -98,6 +98,7 @@ type ConfigQemu struct {
 	AntiSpoofing        bool          `json:"anti_spoofing"`
 	CpuMode             string        `json:"cpu_mode"`
 	IPv4                []Ipv4Config  `json:"ip4"`
+	HotPlug             bool          `json:"hot_plug"`
 }
 type ConfigNewQemu struct {
 	Name                string         `json:"name"`
@@ -122,6 +123,8 @@ type ConfigNewQemu struct {
 	Preset              int            `json:"preset"`
 	CpuMode             string         `json:"cpu_mode,omitempty"`
 	FirewallRules       []FirewallRule `json:"firewall_rules,omitempty"`
+	HotPlug             bool           `json:"hot_plug"`
+	LiveResize          bool           `json:"live_resize"`
 }
 type ReinstallOS struct {
 	Id		int         `json:"os"`
@@ -615,6 +618,22 @@ func (c *Client) postFirewallRules(vmr *VmRef, rules []FirewallRule) error {
 	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
 	if err != nil {
 		return err
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
+}
+func (c *Client) SetVmHotPlug(vmr *VmRef, hotPlug bool) error {
+	url := fmt.Sprintf("/vm/v3/host/%d/resource", vmr.vmId)
+	params := map[string]interface{}{"hot_plug": hotPlug}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		if isNoChangeError(err) {
+			return nil
+		}
+		return fmt.Errorf("error setting hot_plug on VM %d: %v", vmr.vmId, err)
 	}
 	if data == nil {
 		return nil
