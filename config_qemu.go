@@ -129,8 +129,6 @@ type ConfigNewQemu struct {
 	FirewallRules       []FirewallRule `json:"firewall_rules,omitempty"`
 	HotPlug             bool           `json:"hot_plug"`
 	LiveResize          bool           `json:"live_resize"`
-	IsProtected         bool           `json:"is_protected"`
-    ExtendedProtection  bool           `json:"extended_protection"`
 }
 type VmProtection struct {
     IsProtected        bool `json:"is_protected"`
@@ -710,4 +708,20 @@ func (c *Client) UpdateVmProtection(vmr *VmRef, config VmProtection) (err error)
     }
     err = c.WaitForCompletion(data)
     return
+}
+func (c *Client) SetVmProtection(vmr *VmRef, isProtected, extendedProtection bool) error {
+    url := fmt.Sprintf("/vm/v3/host/%d", vmr.vmId)
+    params := map[string]interface{}{
+        "is_protected":        isProtected,
+        "extended_protection": extendedProtection,
+    }
+    var data map[string]interface{}
+    _, err := c.session.PostJSON(url, nil, nil, &params, &data)
+    if err != nil {
+        return fmt.Errorf("error setting protection on VM %d: %v", vmr.vmId, err)
+    }
+    if data == nil {
+        return nil
+    }
+    return c.WaitForCompletion(data)
 }
