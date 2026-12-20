@@ -101,6 +101,8 @@ type ConfigQemu struct {
 	IPv4                []Ipv4Config  `json:"ip4"`
 	HotPlug             bool          `json:"hot_plug"`
 	LiveResize          bool          `json:"live_resize"`
+	IsProtected         bool          `json:"is_protected"`
+    ExtendedProtection  bool          `json:"extended_protection"`
 }
 type ConfigNewQemu struct {
 	Name                string         `json:"name"`
@@ -127,6 +129,12 @@ type ConfigNewQemu struct {
 	FirewallRules       []FirewallRule `json:"firewall_rules,omitempty"`
 	HotPlug             bool           `json:"hot_plug"`
 	LiveResize          bool           `json:"live_resize"`
+	IsProtected         bool           `json:"is_protected"`
+    ExtendedProtection  bool           `json:"extended_protection"`
+}
+type VmProtection struct {
+    IsProtected        bool `json:"is_protected"`
+    ExtendedProtection bool `json:"extended_protection"`
 }
 type ReinstallOS struct {
 	Id		int         `json:"os"`
@@ -681,4 +689,25 @@ func (c *Client) SetVmLiveResize(vmr *VmRef, live bool) error {
 		return fmt.Errorf("VM %d: live_resize not applied: want %v, have %v", vmr.vmId, live, gotLiveResize)
 	}
 	return nil
+}
+func (config VmProtection) UpdateProtection(vmr *VmRef, client *Client) (err error) {
+    err = client.UpdateVmProtection(vmr, config)
+    if err != nil {
+        return fmt.Errorf("error updating protection of VM id %v: %v (params: %v)", vmr.vmId, err, config)
+    }
+    return
+}
+func (c *Client) UpdateVmProtection(vmr *VmRef, config VmProtection) (err error) {
+    url := fmt.Sprintf("/vm/v3/host/%d", vmr.vmId)
+    var data map[string]interface{}
+
+    _, err = c.session.PostJSON(url, nil, nil, &config, &data)
+    if err != nil {
+        return
+    }
+    if data == nil {
+        return fmt.Errorf("Can't update VM %v protection", vmr.vmId)
+    }
+    err = c.WaitForCompletion(data)
+    return
 }
