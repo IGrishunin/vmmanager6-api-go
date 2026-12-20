@@ -710,18 +710,18 @@ func (c *Client) UpdateVmProtection(vmr *VmRef, config VmProtection) (err error)
     return
 }
 func (c *Client) SetVmProtection(vmr *VmRef, isProtected, extendedProtection bool) error {
-    url := fmt.Sprintf("/vm/v3/host/%d", vmr.vmId)
-    params := map[string]interface{}{
-        "is_protected":        isProtected,
-        "extended_protection": extendedProtection,
-    }
-    var data map[string]interface{}
-    _, err := c.session.PostJSON(url, nil, nil, &params, &data)
-    if err != nil {
-        return fmt.Errorf("error setting protection on VM %d: %v", vmr.vmId, err)
-    }
-    if data == nil {
-        return nil
-    }
-    return c.WaitForCompletion(data)
+	url := fmt.Sprintf("/vm/v3/host/%d/protect_setup", vmr.vmId)
+	params := map[string]interface{}{
+		"is_protected":        isProtected,
+		"extended_protection": extendedProtection,
+	}
+	var data map[string]interface{}
+	_, err := c.session.PostJSON(url, nil, nil, &params, &data)
+	if err != nil {
+		return fmt.Errorf("error setting protection on VM %d: %v", vmr.vmId, err)
+	}
+	if data == nil {
+		return nil
+	}
+	return c.WaitForCompletion(data)
 }
