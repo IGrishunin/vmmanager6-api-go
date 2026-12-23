@@ -348,17 +348,16 @@ func (c *Client) GetNetworkInfo(id string) (netInfo map[string]interface{}, err 
         return
 }
 // Get IP array for VM
-func (c *Client) GetVmIpsInfo(vmr *VmRef) (ips []interface{}, err error) {
+func (c *Client) GetVmIpsInfo(vmr *VmRef) ([]interface{}, error) {
 	var iplist map[string]interface{}
-	err = c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/ipv4", vmr.vmId), &iplist, 3)
-	if err != nil {
+	if err := c.GetJsonRetryable(fmt.Sprintf("/vm/v3/host/%d/ipv4", vmr.vmId), &iplist, 3); err != nil {
 		return nil, err
 	}
-	if len(iplist["list"].([]interface{})) == 0 {
-		return nil, fmt.Errorf("can't find ips for vm %v", vmr.vmId)
+	list, _ := iplist["list"].([]interface{})
+	if list == nil {
+		list = []interface{}{}
 	}
-	ips = iplist["list"].([]interface{})
-        return
+	return list, nil
 }
 // Update PTR domain record for given IP's id
 func (c *Client) UpdatePtr(id int, domain string) (err error) {

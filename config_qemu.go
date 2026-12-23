@@ -487,12 +487,14 @@ func NewConfigQemuFromApi(vmr *VmRef, client *Client) (config *ConfigQemu, err e
 	return
 }
 
-func NewConfigQemuIpsFromApi(vmr *VmRef, client *Client) (config []*IpConfig, err error) {
-    var ipConfig []interface{}
-    ipConfig, err = client.GetVmIpsInfo(vmr)
-    j, err := json.Marshal(ipConfig)
-    err = json.Unmarshal(j, &config)
-    return
+func NewConfigQemuIpsFromApi(vmr *VmRef, client *Client) ([]*IpConfig, error) {
+	raw, err := client.GetVmIpsInfo(vmr)
+	if err != nil { return nil, err }
+	j, err := json.Marshal(raw)
+	if err != nil { return nil, err }
+	var config []*IpConfig
+	if err := json.Unmarshal(j, &config); err != nil { return nil, err }
+	return config, nil
 }
 
 func (config ResourcesQemu) UpdateResources(vmr *VmRef, client *Client) (err error) {
