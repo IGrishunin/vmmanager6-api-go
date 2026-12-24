@@ -162,9 +162,11 @@ func (c *Client) CreateQemuVm(vmParams ConfigNewQemu) (vmid int, err error) {
 	if data == nil {
 		return 0, fmt.Errorf("Can't create VM with params %v", vmParams)
 	}
-        err = c.WaitForCompletion(data)
-	vmid = int(data["id"].(float64))
-        return
+    vmid = int(data["id"].(float64))
+	if err := c.WaitForVmCreation(context.Background(), vmid, data, time.Duration(c.TaskTimeout)*time.Second); err != nil {
+		return vmid, err
+	}
+    return
 }
 // Delete Qemu VM
 func (c *Client) DeleteQemuVm(vmr *VmRef) (err error) {
@@ -319,6 +321,52 @@ func (c *Client) WaitForCompletion(taskResponse map[string]interface{}) error {
 		waited += TaskStatusCheckInterval
 	}
 	return fmt.Errorf("wait timeout (%ds) for task %d, last status %q", timeout, taskUpid, lastStatus)
+}
+func (c *Client) WaitForVmCreation(ctx context.Context, vmid int, taskResp map[string]interface{}, timeout time.Duration) error {
+	if timeout <= 0 {
+		timeout = 10 * time.Minute
+	}
+	deadline := time.Now().Add(timeout)
+	vmr := NewVmRef(vmid)
+	taskID := 0
+	if v, ok := taskResp["task"].(float64); ok {
+		taskID = int(v)
+	}
+
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		state, failed, err := c.VmHealth(vmr)
+		if err == nil {
+			if state == "crashed" || failed {
+				return fmt.Errorf("ВМ %d: state=%q, has_failed_tasks=%v — создание провалено, смотрите задачу %d в платформе",
+					vmid, state, failed, taskID)
+			}
+			if state == "active" { // уточните значение на заведомо рабочей ВМ
+				return nil
+			}
+		}
+
+		if taskID != 0 {
+			if t, err := c.GetTaskInfo(taskID); err == nil {
+				status, _ := t["status"].(string)
+				if isTerminalTaskFailure(status) {
+					return fmt.Errorf("task %d status=%q: %s", taskID, status, taskErrorText(t))
+				}
+			}
+		}
+
+		if time.Now().After(deadline) {
+			return fmt.Errorf("timeout %s ожидания ВМ %d (последний state=%q)", timeout, vmid, state)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(5 * time.Second):
+		}
+	}
 }
 // Create new network in VMmanager
 func (c *Client) CreateNetwork(netParams ConfigNewNetwork) (vmid string, err error) {

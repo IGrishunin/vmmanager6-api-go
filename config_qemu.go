@@ -727,3 +727,12 @@ func (c *Client) SetVmProtection(vmr *VmRef, isProtected, extendedProtection boo
 	}
 	return c.WaitForCompletion(data)
 }
+func (c *Client) VmHealth(vmr *VmRef) (state string, hasFailedTasks bool, err error) {
+	info, err := c.GetVmInfo(vmr)
+	if err != nil {
+		return "", false, err
+	}
+	state, _ = info["state"].(string)
+	hasFailedTasks, _ = info["has_failed_tasks"].(bool)
+	return state, hasFailedTasks, nil
+}
